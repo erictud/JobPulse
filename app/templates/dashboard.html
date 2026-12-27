@@ -1,0 +1,318 @@
+{% extends "base.html" %}
+{% block title %}Job Dashboard — JobPulse{% endblock %}
+
+{% block content %}
+<div class="jp-hero p-4 mb-4 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+    <div>
+        <h1 class="h3 fw-bold mb-1">IT Job Listings Dashboard</h1>
+        <p class="text-muted mb-0">
+            Browse <strong>{{ market_stats.total_jobs }}</strong> stored IT postings, filter by tech stack or work mode, and export summary reports.
+        </p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a
+            href="/reports/jobs?fmt=pdf&amp;keywords={{ query.keywords | urlencode }}&amp;location={{ query.location | urlencode }}&amp;work_mode={{ query.work_mode | urlencode }}&amp;source={{ query.source | urlencode }}&amp;sort_by={{ query.sort_by | urlencode }}"
+            class="btn btn-outline-danger btn-sm fw-semibold"
+        >
+            <i class="bi bi-file-earmark-pdf me-1"></i>Export PDF
+        </a>
+        <a
+            href="/reports/jobs?fmt=docx&amp;keywords={{ query.keywords | urlencode }}&amp;location={{ query.location | urlencode }}&amp;work_mode={{ query.work_mode | urlencode }}&amp;source={{ query.source | urlencode }}&amp;sort_by={{ query.sort_by | urlencode }}"
+            class="btn btn-outline-primary btn-sm fw-semibold"
+        >
+            <i class="bi bi-file-earmark-word me-1"></i>Export DOCX
+        </a>
+    </div>
+</div>
+
+<!-- Search & Multi-Criteria Filter Form -->
+<div class="card jp-card bg-white p-3 mb-4">
+    <form method="get" action="/" class="row g-2 align-items-end">
+        <div class="col-md-4">
+            <label for="keywords" class="form-label small fw-semibold mb-1">Technical Keywords</label>
+            <input
+                type="text"
+                id="keywords"
+                name="keywords"
+                class="form-control form-control-sm"
+                placeholder="e.g. Python, Docker, FastAPI"
+                value="{{ query.keywords }}"
+            >
+        </div>
+        <div class="col-md-2">
+            <label for="location" class="form-label small fw-semibold mb-1">Location</label>
+            <input
+                type="text"
+                id="location"
+                name="location"
+                class="form-control form-control-sm"
+                placeholder="e.g. Europe, USA"
+                value="{{ query.location }}"
+            >
+        </div>
+        <div class="col-6 col-md-2">
+            <label for="work_mode" class="form-label small fw-semibold mb-1">Work Mode</label>
+            <select id="work_mode" name="work_mode" class="form-select form-select-sm">
+                <option value="" {% if not query.work_mode %}selected{% endif %}>All Modes</option>
+                <option value="Remote" {% if query.work_mode == 'Remote' %}selected{% endif %}>Remote</option>
+                <option value="Hybrid" {% if query.work_mode == 'Hybrid' %}selected{% endif %}>Hybrid</option>
+                <option value="On-site" {% if query.work_mode == 'On-site' %}selected{% endif %}>On-site</option>
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <label for="source" class="form-label small fw-semibold mb-1">Source</label>
+            <select id="source" name="source" class="form-select form-select-sm">
+                <option value="" {% if not query.source %}selected{% endif %}>All Sources</option>
+                {% for src in sources_list %}
+                <option value="{{ src.name }}" {% if query.source == src.name %}selected{% endif %}>
+                    {{ src.display_name }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-6 col-md-1">
+            <label for="sort_by" class="form-label small fw-semibold mb-1">Sort</label>
+            <select id="sort_by" name="sort_by" class="form-select form-select-sm">
+                <option value="newest" {% if query.sort_by == 'newest' %}selected{% endif %}>Newest</option>
+                <option value="oldest" {% if query.sort_by == 'oldest' %}selected{% endif %}>Oldest</option>
+                <option value="title" {% if query.sort_by == 'title' %}selected{% endif %}>Title</option>
+                <option value="company" {% if query.sort_by == 'company' %}selected{% endif %}>Company</option>
+            </select>
+        </div>
+        <div class="col-6 col-md-1 d-grid">
+            <button type="submit" class="btn btn-primary btn-sm fw-semibold">
+                <i class="bi bi-search"></i> Find
+            </button>
+        </div>
+    </form>
+</div>
+
+<div class="row g-4">
+    <!-- Left Column: Job Search Results -->
+    <div class="col-lg-8">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <span class="small text-muted">
+                Showing <strong>{{ search_result["items"] | length }}</strong> of <strong>{{ search_result["total"] }}</strong> matching job(s)
+                (Page {{ search_result["page"] }} of {{ search_result["total_pages"] }})
+            </span>
+            {% if query.keywords or query.location or query.work_mode or query.source %}
+            <a href="/" class="btn btn-link btn-sm text-decoration-none p-0">Clear filters</a>
+            {% endif %}
+        </div>
+
+        {% if search_result["items"] | length == 0 %}
+        <div class="card jp-card bg-white p-5 text-center">
+            <div class="display-6 text-muted mb-2"><i class="bi bi-inbox"></i></div>
+            <h2 class="h5 fw-bold">No matching job listings found</h2>
+            <p class="text-muted small mb-0">
+                Try broadening your search filters, or ask an administrator to trigger a fresh scraping run from the Admin Panel.
+            </p>
+        </div>
+        {% else %}
+        <div class="d-flex flex-column gap-3">
+            {% for job in search_result["items"] %}
+            <div class="card jp-card jp-job-card bg-white p-3">
+                <div class="d-flex flex-column flex-sm-row justify-content-between gap-2">
+                    <div>
+                        <h2 class="h6 fw-bold mb-1">
+                            <a href="{{ job.url }}" target="_blank" rel="noopener noreferrer" class="text-decoration-none text-dark">
+                                {{ job.title }}
+                                <i class="bi bi-box-arrow-up-right small text-primary ms-1"></i>
+                            </a>
+                        </h2>
+                        <div class="small text-muted mb-2">
+                            <span class="fw-semibold text-secondary"><i class="bi bi-building me-1"></i>{{ job.company }}</span>
+                            &nbsp;&bull;&nbsp;
+                            <span><i class="bi bi-geo-alt me-1"></i>{{ job.location }}</span>
+                            &nbsp;&bull;&nbsp;
+                            <span class="text-muted">{{ job.source }}</span>
+                        </div>
+                    </div>
+
+                    <div class="text-sm-end">
+                        {% set mode_low = (job.work_mode or '') | lower %}
+                        <span class="badge rounded-pill {% if mode_low == 'remote' %}jp-mode-remote{% elif mode_low == 'hybrid' %}jp-mode-hybrid{% elif mode_low == 'on-site' %}jp-mode-onsite{% else %}jp-mode-unknown{% endif %}">
+                            {{ job.work_mode }}
+                        </span>
+                    </div>
+                </div>
+
+                {% if job.skills %}
+                <div class="d-flex flex-wrap gap-1 mb-3">
+                    {% for skill in job.skills %}
+                    <span class="badge jp-skill-badge">{{ skill }}</span>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                <div class="d-flex flex-wrap justify-content-between align-items-center pt-2 border-top gap-2">
+                    <span class="text-muted" style="font-size: 0.78rem;">
+                        <i class="bi bi-clock me-1"></i>Scraped: {{ job.scraped_at }}
+                    </span>
+
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        {% if current_user %}
+                            {% if job.id in saved_job_ids %}
+                            <form method="post" action="/jobs/{{ job.id }}/unsave" class="m-0">
+                                <input type="hidden" name="next_url" value="{{ request.url.path }}{% if request.url.query %}?{{ request.url.query }}{% endif %}">
+                                <button type="submit" class="btn btn-warning btn-sm py-1 px-2">
+                                    <i class="bi bi-bookmark-check-fill me-1"></i>Saved
+                                </button>
+                            </form>
+                            {% else %}
+                            <form method="post" action="/jobs/{{ job.id }}/save" class="m-0">
+                                <input type="hidden" name="next_url" value="{{ request.url.path }}{% if request.url.query %}?{{ request.url.query }}{% endif %}">
+                                <button type="submit" class="btn btn-outline-secondary btn-sm py-1 px-2">
+                                    <i class="bi bi-bookmark me-1"></i>Bookmark
+                                </button>
+                            </form>
+                            {% endif %}
+
+                            {% if job.id in tracked_status_by_job %}
+                            <a href="/applications" class="btn btn-outline-primary btn-sm py-1 px-2">
+                                <i class="bi bi-kanban me-1"></i>Tracked: {{ tracked_status_by_job[job.id] }}
+                            </a>
+                            {% else %}
+                            <form method="post" action="/applications/track" class="m-0">
+                                <input type="hidden" name="job_id" value="{{ job.id }}">
+                                <input type="hidden" name="mode" value="apply">
+                                <input type="hidden" name="next_url" value="{{ request.url.path }}{% if request.url.query %}?{{ request.url.query }}{% endif %}">
+                                <button type="submit" class="btn btn-primary btn-sm py-1 px-2">
+                                    <i class="bi bi-send-check me-1"></i>Mark Applied
+                                </button>
+                            </form>
+                            {% endif %}
+                        {% else %}
+                        <a href="/login" class="btn btn-outline-primary btn-sm py-1 px-2">
+                            Sign in to save &amp; track
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <!-- Pagination Controls -->
+        {% if search_result["total_pages"] > 1 %}
+        <nav class="mt-4" aria-label="Job pagination">
+            <ul class="pagination pagination-sm justify-content-center">
+                {% for p in range(1, search_result["total_pages"] + 1) %}
+                <li class="page-item {% if p == search_result['page'] %}active{% endif %}">
+                    <a
+                        class="page-link"
+                        href="/?keywords={{ query.keywords | urlencode }}&amp;location={{ query.location | urlencode }}&amp;work_mode={{ query.work_mode | urlencode }}&amp;source={{ query.source | urlencode }}&amp;sort_by={{ query.sort_by | urlencode }}&amp;page={{ p }}"
+                    >{{ p }}</a>
+                </li>
+                {% endfor %}
+            </ul>
+        </nav>
+        {% endif %}
+        {% endif %}
+    </div>
+
+    <!-- Right Column: Email Alert Filters & Market Pulse Sidebar -->
+    <div class="col-lg-4">
+        <div class="card jp-card bg-white p-3 mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h3 class="h6 fw-bold mb-0"><i class="bi bi-graph-up-arrow text-primary me-1"></i>Market Pulse</h3>
+                <a href="/statistics" class="small text-decoration-none">Full charts &rarr;</a>
+            </div>
+
+            {% if market_stats.top_skills %}
+            <div class="small text-muted mb-2">Top Requested Skills</div>
+            <div class="d-flex flex-wrap gap-1 mb-3">
+                {% for skill, count in market_stats.top_skills %}
+                <a href="/?keywords={{ skill | urlencode }}" class="badge jp-skill-badge text-decoration-none">
+                    {{ skill }} ({{ count }})
+                </a>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="small text-muted mb-2">No skills statistics yet.</p>
+            {% endif %}
+
+            {% if market_stats.work_modes %}
+            <div class="small text-muted mb-1">Work Mode Split</div>
+            <ul class="list-group list-group-flush small">
+                {% for mode, cnt in market_stats.work_modes.items() %}
+                <li class="list-group-item px-0 py-1 d-flex justify-content-between">
+                    <span>{{ mode }}</span>
+                    <span class="fw-semibold">{{ cnt }}</span>
+                </li>
+                {% endfor %}
+            </ul>
+            {% endif %}
+        </div>
+
+        <div class="card jp-card bg-white p-3">
+            <h3 class="h6 fw-bold mb-2">
+                <i class="bi bi-bell text-primary me-1"></i>Email Job Alert Filters
+            </h3>
+            {% if current_user %}
+            <p class="small text-muted mb-3">
+                Save a filter below to receive email alerts whenever newly scraped jobs match your criteria.
+            </p>
+            <form method="post" action="/filters/create" class="mb-3">
+                <input type="hidden" name="next_url" value="/">
+                <div class="mb-2">
+                    <input
+                        type="text"
+                        name="keyword"
+                        class="form-control form-control-sm"
+                        placeholder="Keyword (e.g. Python)"
+                        value="{{ query.keywords }}"
+                    >
+                </div>
+                <div class="mb-2">
+                    <input
+                        type="text"
+                        name="location"
+                        class="form-control form-control-sm"
+                        placeholder="Location (optional)"
+                        value="{{ query.location }}"
+                    >
+                </div>
+                <div class="mb-2">
+                    <select name="work_mode" class="form-select form-select-sm">
+                        <option value="">Any Work Mode</option>
+                        <option value="Remote" {% if query.work_mode == 'Remote' %}selected{% endif %}>Remote</option>
+                        <option value="Hybrid" {% if query.work_mode == 'Hybrid' %}selected{% endif %}>Hybrid</option>
+                        <option value="On-site" {% if query.work_mode == 'On-site' %}selected{% endif %}>On-site</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-outline-primary btn-sm w-100 fw-semibold">
+                    <i class="bi bi-plus-circle me-1"></i>Save Alert Filter
+                </button>
+            </form>
+
+            {% if user_filters %}
+            <div class="small fw-semibold text-secondary mb-2">Your Active Filters ({{ user_filters | length }})</div>
+            <div class="d-flex flex-column gap-2">
+                {% for f in user_filters %}
+                <div class="border rounded p-2 d-flex justify-content-between align-items-center bg-light">
+                    <div class="small">
+                        <strong>{{ f.keyword or 'Any skill' }}</strong>
+                        {% if f.location %}<span class="text-muted">&bull; {{ f.location }}</span>{% endif %}
+                        {% if f.work_mode %}<span class="badge bg-secondary ms-1">{{ f.work_mode }}</span>{% endif %}
+                    </div>
+                    <form method="post" action="/filters/{{ f.id }}/delete" class="m-0">
+                        <input type="hidden" name="next_url" value="/">
+                        <button type="submit" class="btn btn-sm btn-link text-danger p-0" title="Remove filter">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </form>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+            {% else %}
+            <p class="small text-muted mb-2">
+                Sign in to create custom job alert filters and receive automated email notifications.
+            </p>
+            <a href="/login" class="btn btn-outline-primary btn-sm w-100">Sign In</a>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

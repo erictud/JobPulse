@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Market Statistics — JobPulse{% endblock %}
+
+{% block content %}
+<div class="jp-hero p-4 mb-4 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+    <div>
+        <h1 class="h3 fw-bold mb-1">IT Job Market Statistics</h1>
+        <p class="text-muted mb-0">
+            Aggregated insights across <strong>{{ stats.total_jobs }}</strong> normalized job listings stored in SQLite.
+        </p>
+    </div>
+    <a href="/" class="btn btn-outline-primary btn-sm fw-semibold">
+        <i class="bi bi-arrow-left me-1"></i>Back to Job Search
+    </a>
+</div>
+
+{% if stats.total_jobs == 0 %}
+<div class="card jp-card bg-white p-5 text-center">
+    <h2 class="h5 fw-bold">No job data available yet</h2>
+    <p class="text-muted small mb-0">Run a scraper from the CLI or Admin Panel to populate market analytics.</p>
+</div>
+{% else %}
+<div class="row g-4">
+    <!-- Top Skills Bar Chart -->
+    <div class="col-lg-6">
+        <div class="card jp-card bg-white p-4 h-100">
+            <h2 class="h6 fw-bold mb-3"><i class="bi bi-code-slash text-primary me-2"></i>Top Requested Technologies</h2>
+            {% set max_skill = stats.top_skills[0][1] if stats.top_skills else 1 %}
+            {% for skill, count in stats.top_skills %}
+            {% set pct = ((count * 100) // max_skill) if max_skill > 0 else 0 %}
+            <div class="mb-3">
+                <div class="d-flex justify-content-between small mb-1">
+                    <a href="/?keywords={{ skill | urlencode }}" class="fw-semibold text-decoration-none text-dark">{{ skill }}</a>
+                    <span class="text-muted">{{ count }} job(s)</span>
+                </div>
+                <div class="progress" style="height: 8px;">
+                    <div class="progress-bar bg-primary" role="progressbar" style="width: {{ pct }}%;"></div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Work Modes & Scraping Sources -->
+    <div class="col-lg-6">
+        <div class="card jp-card bg-white p-4 mb-4">
+            <h2 class="h6 fw-bold mb-3"><i class="bi bi-laptop text-primary me-2"></i>Work Mode Distribution</h2>
+            {% for mode, count in stats.work_modes.items() %}
+            {% set pct = ((count * 100) // stats.total_jobs) if stats.total_jobs > 0 else 0 %}
+            <div class="mb-3">
+                <div class="d-flex justify-content-between small mb-1">
+                    <span class="fw-semibold">{{ mode }}</span>
+                    <span class="text-muted">{{ count }} ({{ pct }}%)</span>
+                </div>
+                <div class="progress" style="height: 8px;">
+                    <div class="progress-bar bg-success" role="progressbar" style="width: {{ pct }}%;"></div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="card jp-card bg-white p-4">
+            <h2 class="h6 fw-bold mb-3"><i class="bi bi-globe2 text-primary me-2"></i>Listings by Source Website</h2>
+            {% for src, count in stats.sources.items() %}
+            {% set pct = ((count * 100) // stats.total_jobs) if stats.total_jobs > 0 else 0 %}
+            <div class="mb-3">
+                <div class="d-flex justify-content-between small mb-1">
+                    <span class="fw-semibold">{{ src }}</span>
+                    <span class="text-muted">{{ count }} ({{ pct }}%)</span>
+                </div>
+                <div class="progress" style="height: 8px;">
+                    <div class="progress-bar bg-info" role="progressbar" style="width: {{ pct }}%;"></div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- Top Locations & Top Companies -->
+    <div class="col-lg-6">
+        <div class="card jp-card bg-white p-4 h-100">
+            <h2 class="h6 fw-bold mb-3"><i class="bi bi-geo-alt text-primary me-2"></i>Top Locations</h2>
+            <ul class="list-group list-group-flush small">
+                {% for loc, count in stats.top_locations %}
+                <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                    <span>{{ loc }}</span>
+                    <span class="badge bg-light text-dark border">{{ count }}</span>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+
+    <div class="col-lg-6">
+        <div class="card jp-card bg-white p-4 h-100">
+            <h2 class="h6 fw-bold mb-3"><i class="bi bi-buildings text-primary me-2"></i>Top Hiring Companies</h2>
+            <ul class="list-group list-group-flush small">
+                {% for comp, count in stats.top_companies %}
+                <li class="list-group-item px-0 d-flex justify-content-between align-items-center">
+                    <span>{{ comp }}</span>
+                    <span class="badge bg-light text-dark border">{{ count }}</span>
+                </li>
+                {% endfor %}
+            </ul>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

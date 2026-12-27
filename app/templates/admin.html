@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+{% block title %}Admin Panel — JobPulse{% endblock %}
+
+{% block content %}
+<div class="jp-hero p-4 mb-4 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+    <div>
+        <h1 class="h3 fw-bold mb-1"><i class="bi bi-shield-lock text-primary me-2"></i>Administrator Control Panel</h1>
+        <p class="text-muted mb-0">
+            Enable, disable, or trigger scraping sources and manage user accounts.
+        </p>
+    </div>
+
+    <form method="post" action="/admin/scrape" class="d-flex flex-wrap align-items-center gap-3 bg-white p-2 px-3 rounded border">
+        <div class="form-check form-check-inline m-0">
+            <input class="form-check-input" type="checkbox" id="send_alerts" name="send_alerts" value="on" checked>
+            <label class="form-check-label small" for="send_alerts">Process Email Alerts</label>
+        </div>
+        <div class="form-check form-check-inline m-0">
+            <input class="form-check-input" type="checkbox" id="dry_run_emails" name="dry_run_emails" value="on" checked>
+            <label class="form-check-label small" for="dry_run_emails">Dry-Run SMTP</label>
+        </div>
+        <button type="submit" class="btn btn-primary btn-sm fw-semibold">
+            <i class="bi bi-play-circle me-1"></i>Run All Enabled Scrapers
+        </button>
+    </form>
+</div>
+
+<!-- System Overview Metrics -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="card jp-card bg-white p-3">
+            <div class="small text-muted">Stored Jobs</div>
+            <div class="h3 fw-bold mb-0 text-primary">{{ overview.total_jobs }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card jp-card bg-white p-3">
+            <div class="small text-muted">Enabled Sources</div>
+            <div class="h3 fw-bold mb-0 text-success">{{ overview.enabled_sources }} / {{ overview.total_sources }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card jp-card bg-white p-3">
+            <div class="small text-muted">Registered Users</div>
+            <div class="h3 fw-bold mb-0">{{ overview.total_users }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card jp-card bg-white p-3">
+            <div class="small text-muted">Tracked Applications / Filters</div>
+            <div class="h3 fw-bold mb-0">{{ overview.total_applications }} / {{ overview.total_saved_filters }}</div>
+        </div>
+    </div>
+</div>
+
+<!-- Scraping Sources Table -->
+<div class="card jp-card bg-white mb-4">
+    <div class="card-header bg-white py-3">
+        <h2 class="h5 fw-bold mb-0"><i class="bi bi-cloud-arrow-down text-primary me-2"></i>Configured Scraping Sources</h2>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light">
+                <tr>
+                    <th>Source</th>
+                    <th>Target URL</th>
+                    <th>Status</th>
+                    <th>Stored Jobs</th>
+                    <th>Last Run</th>
+                    <th>Runs</th>
+                    <th class="text-end">Controls</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for src in sources %}
+                <tr>
+                    <td>
+                        <div class="fw-bold">{{ src.display_name }}</div>
+                        <div class="text-muted">{{ src.name }}</div>
+                    </td>
+                    <td>
+                        <a href="{{ src.target_url }}" target="_blank" rel="noopener noreferrer" class="text-decoration-none">
+                            {{ src.target_url }}
+                        </a>
+                    </td>
+                    <td>
+                        {% if src.is_enabled %}
+                        <span class="badge bg-success">Enabled</span>
+                        {% else %}
+                        <span class="badge bg-secondary">Disabled</span>
+                        {% endif %}
+                    </td>
+                    <td class="fw-semibold">{{ src.stored_jobs_count }}</td>
+                    <td>
+                        {% if src.last_run_at %}
+                        {{ src.last_run_at }} <span class="text-muted">({{ src.last_jobs_found }} found)</span>
+                        {% else %}
+                        <span class="text-muted">Never run</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ src.total_runs }}</td>
+                    <td class="text-end">
+                        <div class="d-inline-flex gap-2">
+                            <form method="post" action="/admin/sources/{{ src.id }}/toggle" class="m-0">
+                                {% if src.is_enabled %}
+                                <button type="submit" class="btn btn-outline-secondary btn-sm">Disable</button>
+                                {% else %}
+                                <button type="submit" class="btn btn-outline-success btn-sm">Enable</button>
+                                {% endif %}
+                            </form>
+                            <form method="post" action="/admin/scrape" class="m-0">
+                                <input type="hidden" name="source_name" value="{{ src.name }}">
+                                <input type="hidden" name="send_alerts" value="on">
+                                <input type="hidden" name="dry_run_emails" value="on">
+                                <button type="submit" class="btn btn-primary btn-sm">
+                                    <i class="bi bi-lightning-charge me-1"></i>Trigger
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- User Accounts Table -->
+<div class="card jp-card bg-white">
+    <div class="card-header bg-white py-3">
+        <h2 class="h5 fw-bold mb-0"><i class="bi bi-people text-primary me-2"></i>Registered Users</h2>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light">
+                <tr>
+                    <th>ID</th>
+                    <th>Full Name</th>
+                    <th>Email</th>
+                    <th>Role</th>
+                    <th>Account Status</th>
+                    <th>Email Alerts</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for u in users %}
+                <tr>
+                    <td>{{ u.id }}</td>
+                    <td class="fw-semibold">{{ u.full_name }}</td>
+                    <td>{{ u.email }}</td>
+                    <td>
+                        {% if u.role == 'admin' %}
+                        <span class="badge bg-warning text-dark">admin</span>
+                        {% else %}
+                        <span class="badge bg-light text-dark border">user</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if u.is_active %}
+                        <span class="badge bg-success">Active</span>
+                        {% else %}
+                        <span class="badge bg-danger">Deactivated</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ 'Enabled' if u.email_alerts_enabled else 'Muted' }}</td>
+                    <td class="text-end">
+                        {% if u.id != admin_user.id %}
+                        <div class="d-inline-flex gap-1">
+                            <form method="post" action="/admin/users/{{ u.id }}/role" class="m-0">
+                                <input type="hidden" name="role" value="{{ 'user' if u.role == 'admin' else 'admin' }}">
+                                <button type="submit" class="btn btn-outline-primary btn-sm py-0 px-2">
+                                    Make {{ 'User' if u.role == 'admin' else 'Admin' }}
+                                </button>
+                            </form>
+                            <form method="post" action="/admin/users/{{ u.id }}/toggle-active" class="m-0">
+                                <button type="submit" class="btn btn-outline-{{ 'danger' if u.is_active else 'success' }} btn-sm py-0 px-2">
+                                    {{ 'Deactivate' if u.is_active else 'Activate' }}
+                                </button>
+                            </form>
+                        </div>
+                        {% else %}
+                        <span class="text-muted">Current Admin</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Sign In — JobPulse{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center mt-4">
+    <div class="col-md-6 col-lg-5">
+        <div class="card jp-card bg-white p-4">
+            <div class="text-center mb-4">
+                <div class="display-6 text-primary mb-2"><i class="bi bi-person-lock"></i></div>
+                <h1 class="h4 fw-bold mb-1">Sign in to JobPulse</h1>
+                <p class="text-muted small mb-0">Track job applications, manage alert filters, and export reports.</p>
+            </div>
+
+            <form method="post" action="/login">
+                <div class="mb-3">
+                    <label for="email" class="form-label fw-semibold small">Email Address</label>
+                    <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        class="form-control"
+                        placeholder="you@example.com"
+                        value="{{ form_email or '' }}"
+                        required
+                    >
+                </div>
+
+                <div class="mb-4">
+                    <label for="password" class="form-label fw-semibold small">Password</label>
+                    <input
+                        type="password"
+                        id="password"
+                        name="password"
+                        class="form-control"
+                        placeholder="Enter your password"
+                        required
+                    >
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100 fw-semibold">
+                    <i class="bi bi-box-arrow-in-right me-1"></i>Sign In
+                </button>
+            </form>
+
+            <hr class="my-4">
+            <div class="text-center small text-muted">
+                Don't have an account yet?
+                <a href="/register" class="fw-semibold text-decoration-none">Create an account</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}Account Settings — JobPulse{% endblock %}
+
+{% block content %}
+<div class="jp-hero p-4 mb-4">
+    <h1 class="h3 fw-bold mb-1">Account Settings</h1>
+    <p class="text-muted mb-0">
+        Update your personal profile, security credentials, and saved email alert filters.
+    </p>
+</div>
+
+<div class="row g-4">
+    <!-- Profile & Email Notification Settings -->
+    <div class="col-lg-6">
+        <div class="card jp-card bg-white p-4 h-100">
+            <h2 class="h5 fw-bold mb-3"><i class="bi bi-person-badge text-primary me-2"></i>Profile &amp; Preferences</h2>
+            <form method="post" action="/account/profile">
+                <div class="mb-3">
+                    <label for="full_name" class="form-label small fw-semibold">Full Name</label>
+                    <input
+                        type="text"
+                        id="full_name"
+                        name="full_name"
+                        class="form-control"
+                        value="{{ current_user.full_name }}"
+                        required
+                    >
+                </div>
+
+                <div class="mb-3">
+                    <label for="email" class="form-label small fw-semibold">Email Address</label>
+                    <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        class="form-control"
+                        value="{{ current_user.email }}"
+                        required
+                    >
+                    <div class="form-text">Updating your email keeps all saved jobs, filters, and applications linked.</div>
+                </div>
+
+                <div class="form-check form-switch mb-4">
+                    <input
+                        class="form-check-input"
+                        type="checkbox"
+                        id="email_alerts_enabled"
+                        name="email_alerts_enabled"
+                        value="on"
+                        {% if current_user.email_alerts_enabled %}checked{% endif %}
+                    >
+                    <label class="form-check-label small" for="email_alerts_enabled">
+                        Enable automated email alerts when new scraped jobs match my filters
+                    </label>
+                </div>
+
+                <button type="submit" class="btn btn-primary fw-semibold">
+                    <i class="bi bi-save me-1"></i>Save Profile Changes
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Password Update -->
+    <div class="col-lg-6">
+        <div class="card jp-card bg-white p-4 h-100">
+            <h2 class="h5 fw-bold mb-3"><i class="bi bi-key text-primary me-2"></i>Change Password</h2>
+            <form method="post" action="/account/password">
+                <div class="mb-3">
+                    <label for="current_password" class="form-label small fw-semibold">Current Password</label>
+                    <input type="password" id="current_password" name="current_password" class="form-control" required>
+                </div>
+                <div class="mb-3">
+                    <label for="new_password" class="form-label small fw-semibold">New Password</label>
+                    <input type="password" id="new_password" name="new_password" class="form-control" placeholder="Min. 6 characters" required>
+                </div>
+                <div class="mb-4">
+                    <label for="confirm_password" class="form-label small fw-semibold">Confirm New Password</label>
+                    <input type="password" id="confirm_password" name="confirm_password" class="form-control" required>
+                </div>
+                <button type="submit" class="btn btn-outline-primary fw-semibold">
+                    <i class="bi bi-shield-check me-1"></i>Update Password
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Saved Email Alert Filters Management -->
+    <div class="col-12">
+        <div class="card jp-card bg-white p-4">
+            <h2 class="h5 fw-bold mb-3"><i class="bi bi-bell text-primary me-2"></i>Saved Email Alert Filters ({{ saved_filters | length }})</h2>
+            {% if saved_filters | length == 0 %}
+            <p class="text-muted small mb-0">
+                You haven't created any custom email alert filters yet. Add one from the Job Dashboard!
+            </p>
+            {% else %}
+            <div class="d-flex flex-column gap-2">
+                {% for f in saved_filters %}
+                <div class="border rounded p-2 bg-light">
+                    <div class="row g-2 align-items-center">
+                        <div class="col-md-10">
+                            <form method="post" action="/filters/{{ f.id }}/update" class="row g-2 align-items-center">
+                                <input type="hidden" name="next_url" value="/account">
+                                <div class="col-sm-4">
+                                    <input type="text" name="keyword" class="form-control form-control-sm" value="{{ f.keyword }}" placeholder="Keywords">
+                                </div>
+                                <div class="col-sm-4">
+                                    <input type="text" name="location" class="form-control form-control-sm" value="{{ f.location }}" placeholder="Location">
+                                </div>
+                                <div class="col-sm-2">
+                                    <select name="work_mode" class="form-select form-select-sm">
+                                        <option value="" {% if not f.work_mode %}selected{% endif %}>Any Mode</option>
+                                        <option value="Remote" {% if f.work_mode == 'Remote' %}selected{% endif %}>Remote</option>
+                                        <option value="Hybrid" {% if f.work_mode == 'Hybrid' %}selected{% endif %}>Hybrid</option>
+                                        <option value="On-site" {% if f.work_mode == 'On-site' %}selected{% endif %}>On-site</option>
+                                    </select>
+                                </div>
+                                <div class="col-sm-2 d-grid">
+                                    <button type="submit" class="btn btn-sm btn-primary">Update</button>
+                                </div>
+                            </form>
+                        </div>
+                        <div class="col-md-2 d-grid">
+                            <form method="post" action="/filters/{{ f.id }}/delete" class="m-0 d-grid">
+                                <input type="hidden" name="next_url" value="/account">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

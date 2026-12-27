@@ -1,0 +1,109 @@
+:root {
+    --jp-navy: #0f172a;
+    --jp-primary: #1d4ed8;
+    --jp-accent: #0ea5e9;
+    --jp-bg: #f8fafc;
+}
+
+body {
+    background-color: var(--jp-bg);
+    color: #1e293b;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+.jp-navbar {
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+}
+
+.jp-hero {
+    background: linear-gradient(135deg, #eff6ff 0%, #f8fafc 100%);
+    border: 1px solid #dbeafe;
+    border-radius: 0.85rem;
+}
+
+.jp-card {
+    border: 1px solid #e2e8f0;
+    border-radius: 0.75rem;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+
+.jp-job-card:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.07);
+}
+
+.jp-skill-badge {
+    background-color: #eff6ff;
+    color: #1d4ed8;
+    border: 1px solid #bfdbfe;
+    font-weight: 500;
+    font-size: 0.78rem;
+}
+
+.jp-mode-remote {
+    background-color: #dcfce7;
+    color: #166534;
+}
+
+.jp-mode-hybrid {
+    background-color: #dbeafe;
+    color: #1e40af;
+}
+
+.jp-mode-onsite {
+    background-color: #fef3c7;
+    color: #92400e;
+}
+
+.jp-mode-unknown {
+    background-color: #f1f5f9;
+    color: #475569;
+}
+
+.jp-status-saved {
+    background-color: #e2e8f0;
+    color: #334155;
+}
+
+.jp-status-applied {
+    background-color: #dbeafe;
+    color: #1d4ed8;
+}
+
+.jp-status-interview {
+    background-color: #fef3c7;
+    color: #b45309;
+}
+
+.jp-status-offer {
+    background-color: #dcfce7;
+    color: #15803d;
+}
+
+.jp-status-rejected {
+    background-color: #fee2e2;
+    color: #b91c1c;
+}
+
+.jp-stat-tile {
+    border: 1px solid #e2e8f0;
+    border-radius: 0.75rem;
+    background: #ffffff;
+    text-decoration: none;
+    color: inherit;
+    display: block;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.jp-stat-tile:hover,
+.jp-stat-tile.active {
+    border-color: #2563eb;
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
+}
+
+footer {
+    margin-top: auto;
+}

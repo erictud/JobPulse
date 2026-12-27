@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Create Account — JobPulse{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center mt-3">
+    <div class="col-md-7 col-lg-5">
+        <div class="card jp-card bg-white p-4">
+            <div class="text-center mb-4">
+                <div class="display-6 text-primary mb-2"><i class="bi bi-person-plus"></i></div>
+                <h1 class="h4 fw-bold mb-1">Create your JobPulse account</h1>
+                <p class="text-muted small mb-0">Save IT opportunities, get email alerts, and track interviews.</p>
+            </div>
+
+            <form method="post" action="/register">
+                <div class="mb-3">
+                    <label for="full_name" class="form-label fw-semibold small">Full Name</label>
+                    <input
+                        type="text"
+                        id="full_name"
+                        name="full_name"
+                        class="form-control"
+                        placeholder="Alex Popescu"
+                        value="{{ form_name or '' }}"
+                        required
+                    >
+                </div>
+
+                <div class="mb-3">
+                    <label for="email" class="form-label fw-semibold small">Email Address</label>
+                    <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        class="form-control"
+                        placeholder="alex@example.com"
+                        value="{{ form_email or '' }}"
+                        required
+                    >
+                </div>
+
+                <div class="row g-2 mb-3">
+                    <div class="col-sm-6">
+                        <label for="password" class="form-label fw-semibold small">Password</label>
+                        <input
+                            type="password"
+                            id="password"
+                            name="password"
+                            class="form-control"
+                            placeholder="Min. 6 characters"
+                            required
+                        >
+                    </div>
+                    <div class="col-sm-6">
+                        <label for="confirm_password" class="form-label fw-semibold small">Confirm Password</label>
+                        <input
+                            type="password"
+                            id="confirm_password"
+                            name="confirm_password"
+                            class="form-control"
+                            placeholder="Repeat password"
+                            required
+                        >
+                    </div>
+                </div>
+
+                <div class="form-check mb-4">
+                    <input
+                        class="form-check-input"
+                        type="checkbox"
+                        id="email_alerts_enabled"
+                        name="email_alerts_enabled"
+                        value="on"
+                        checked
+                    >
+                    <label class="form-check-label small" for="email_alerts_enabled">
+                        Receive automated email notifications when new jobs match my saved filters
+                    </label>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100 fw-semibold">
+                    <i class="bi bi-check2-circle me-1"></i>Create Account
+                </button>
+            </form>
+
+            <hr class="my-4">
+            <div class="text-center small text-muted">
+                Already registered?
+                <a href="/login" class="fw-semibold text-decoration-none">Sign in here</a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
