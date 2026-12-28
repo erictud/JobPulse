@@ -1,7 +1,6 @@
 # import argparse for simple command line options
 import argparse
 
-# import our section 3.1 services
 from app.services.aggregation_service import AggregationService
 from app.services.email_service import EmailAlertService
 from app.services.statistics_service import StatisticsService

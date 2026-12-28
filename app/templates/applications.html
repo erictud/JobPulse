@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% block title %}My Applications — JobPulse{% endblock %}
+
+{% block content %}
+<div class="jp-hero p-4 mb-4 d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
+    <div>
+        <h1 class="h3 fw-bold mb-1">My Application Tracker</h1>
+        <p class="text-muted mb-0">
+            Manage application statuses, record interview notes, and export your personal summary report.
+        </p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a
+            href="/reports/applications?fmt=pdf{% if selected_status %}&amp;status={{ selected_status | urlencode }}{% endif %}"
+            class="btn btn-outline-danger btn-sm fw-semibold"
+        >
+            <i class="bi bi-file-earmark-pdf me-1"></i>Download PDF
+        </a>
+        <a
+            href="/reports/applications?fmt=docx{% if selected_status %}&amp;status={{ selected_status | urlencode }}{% endif %}"
+            class="btn btn-outline-primary btn-sm fw-semibold"
+        >
+            <i class="bi bi-file-earmark-word me-1"></i>Download DOCX
+        </a>
+    </div>
+</div>
+
+<!-- Pipeline Status Filter Cards -->
+<div class="row g-2 mb-4">
+    <div class="col-6 col-md-2">
+        <a href="/applications" class="jp-stat-tile p-3 text-center {% if not selected_status %}active{% endif %}">
+            <div class="small text-muted">Total</div>
+            <div class="h4 fw-bold mb-0">{{ summary.total }}</div>
+        </a>
+    </div>
+    {% for st in valid_statuses %}
+    <div class="col-6 col-md-2">
+        <a href="/applications?status={{ st }}" class="jp-stat-tile p-3 text-center {% if selected_status == st %}active{% endif %}">
+            <div class="small text-muted">{{ st }}</div>
+            <div class="h4 fw-bold mb-0">{{ summary[st] }}</div>
+        </a>
+    </div>
+    {% endfor %}
+</div>
+
+<!-- Active Tracked Applications -->
+<h2 class="h5 fw-bold mb-3">
+    Tracked Applications {% if selected_status %}<span class="text-primary">({{ selected_status }})</span>{% endif %}
+</h2>
+
+{% if applications | length == 0 %}
+<div class="card jp-card bg-white p-4 text-center mb-4">
+    <p class="text-muted mb-2">No tracked applications found{% if selected_status %} with status "{{ selected_status }}"{% endif %}.</p>
+    <div>
+        <a href="/" class="btn btn-primary btn-sm">Browse Job Listings</a>
+    </div>
+</div>
+{% else %}
+<div class="d-flex flex-column gap-3 mb-5">
+    {% for app_rec in applications %}
+    {% set st_low = app_rec.status | lower %}
+    <div class="card jp-card bg-white p-3">
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2 mb-2">
+            <div>
+                <h3 class="h6 fw-bold mb-1">
+                    <a href="{{ app_rec.url }}" target="_blank" rel="noopener noreferrer" class="text-decoration-none text-dark">
+                        {{ app_rec.title }} <i class="bi bi-box-arrow-up-right small text-primary"></i>
+                    </a>
+                </h3>
+                <div class="small text-muted">
+                    <strong>{{ app_rec.company }}</strong> &bull; {{ app_rec.location }} ({{ app_rec.work_mode }}) &bull; Updated {{ app_rec.updated_at }}
+                </div>
+            </div>
+            <div>
+                <span class="badge rounded-pill px-3 py-2 jp-status-{{ st_low }}">{{ app_rec.status }}</span>
+            </div>
+        </div>
+
+        <form method="post" action="/applications/{{ app_rec.id }}/update" class="row g-2 align-items-center mt-1">
+            <div class="col-sm-3">
+                <label class="form-label small text-muted mb-1">Lifecycle Status</label>
+                <select name="status" class="form-select form-select-sm">
+                    {% for next_st in app_rec.allowed_next %}
+                    <option value="{{ next_st }}" {% if next_st == app_rec.status %}selected{% endif %}>
+                        {{ next_st }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-sm-6">
+                <label class="form-label small text-muted mb-1">Personal Notes</label>
+                <input
+                    type="text"
+                    name="notes"
+                    class="form-control form-control-sm"
+                    placeholder="Add interview dates, recruiter contact, salary notes..."
+                    value="{{ app_rec.notes }}"
+                >
+            </div>
+            <div class="col-sm-3 d-flex gap-2 align-self-end">
+                <button type="submit" class="btn btn-primary btn-sm flex-grow-1">
+                    <i class="bi bi-check2 me-1"></i>Save
+                </button>
+            </div>
+        </form>
+
+        <div class="d-flex justify-content-between align-items-center mt-3 pt-2 border-top">
+            <div class="small text-muted">
+                {% if app_rec.history %}
+                <i class="bi bi-clock-history me-1"></i>
+                History:
+                {% for h in app_rec.history %}
+                    <span class="text-secondary">{{ h.old_status }} &rarr; <strong>{{ h.new_status }}</strong></span>{% if not loop.last %}, {% endif %}
+                {% endfor %}
+                {% endif %}
+            </div>
+
+            <form method="post" action="/applications/{{ app_rec.id }}/delete" class="m-0">
+                <button type="submit" class="btn btn-outline-danger btn-sm py-0 px-2">
+                    <i class="bi bi-trash me-1"></i>Delete
+                </button>
+            </form>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<!-- Bookmarked / Saved Jobs -->
+<h2 class="h5 fw-bold mb-3">Bookmarked Jobs ({{ saved_jobs | length }})</h2>
+{% if saved_jobs | length == 0 %}
+<div class="card jp-card bg-white p-3 text-muted small">
+    You have no bookmarked jobs yet. Click <strong>Bookmark</strong> on any listing in the Job Dashboard to save it for later.
+</div>
+{% else %}
+<div class="card jp-card bg-white">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0 small">
+            <thead class="table-light">
+                <tr>
+                    <th>Job Title</th>
+                    <th>Company</th>
+                    <th>Location / Mode</th>
+                    <th>Saved At</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in saved_jobs %}
+                <tr>
+                    <td>
+                        <a href="{{ item.url }}" target="_blank" rel="noopener noreferrer" class="fw-semibold text-decoration-none">
+                            {{ item.title }}
+                        </a>
+                    </td>
+                    <td>{{ item.company }}</td>
+                    <td>{{ item.location }} ({{ item.work_mode }})</td>
+                    <td>{{ item.saved_at }}</td>
+                    <td class="text-end">
+                        <div class="d-inline-flex gap-1">
+                            {% if item.job_id not in tracked_job_ids %}
+                            <form method="post" action="/applications/track" class="m-0">
+                                <input type="hidden" name="job_id" value="{{ item.job_id }}">
+                                <input type="hidden" name="mode" value="save">
+                                <button type="submit" class="btn btn-outline-primary btn-sm py-0 px-2">Track</button>
+                            </form>
+                            {% endif %}
+                            <form method="post" action="/jobs/{{ item.job_id }}/unsave" class="m-0">
+                                <input type="hidden" name="next_url" value="/applications">
+                                <button type="submit" class="btn btn-outline-secondary btn-sm py-0 px-2">Remove</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

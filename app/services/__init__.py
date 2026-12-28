@@ -1,4 +1,3 @@
-# expose the section 3.1 and section 3.2 service classes and helpers from app.services
 from app.services.aggregation_service import AggregationService
 from app.services.application_lifecycle import ALLOWED_TRANSITIONS, ApplicationLifecycleService
 from app.services.email_service import EmailAlertService, job_matches_filter

@@ -6,7 +6,7 @@ import os
 import sqlite3
 
 
-# list of allowed application statuses from the architecture document
+# allowed application tracking statuses
 VALID_STATUSES = ["Saved", "Applied", "Interview", "Offer", "Rejected"]
 
 
