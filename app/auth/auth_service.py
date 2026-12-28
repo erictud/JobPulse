@@ -1,10 +1,7 @@
-# import datetime and timedelta to calculate session expiration dates
 from datetime import datetime, timedelta
-# import os and re for configuration and basic email validation
 import os
 import re
 
-# import password hashing and cookie signing helpers
 from app.auth.security import (
     generate_session_token,
     hash_password,
@@ -12,17 +9,12 @@ from app.auth.security import (
     unsign_cookie_value,
     verify_password,
 )
-# import user and session repositories
 from app.database.repositories import SessionRepository, UserRepository
-# import .env loader so SECRET_KEY and ADMIN_EMAIL are available automatically
 from app.services.email_service import load_env_file
 
-
-# basic regular expression for validating user email addresses
 EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
-# validate and normalize an email string
 def validate_email_address(raw_email):
     email = str(raw_email or "").strip().lower()
     if email == "" or not EMAIL_PATTERN.match(email):
@@ -30,7 +22,6 @@ def validate_email_address(raw_email):
     return email
 
 
-# validate password minimum length and optional confirmation field
 def validate_password_strength(password, confirm_password=None):
     pwd = str(password or "")
     if len(pwd) < 6:
@@ -40,8 +31,9 @@ def validate_password_strength(password, confirm_password=None):
     return pwd
 
 
-# service handling user registration, login sessions, and account settings
 class AuthService:
+    """Handles user registration, login sessions, and account updates."""
+
     def __init__(self, db_path=None, session_days=7, env_path=".env"):
         load_env_file(env_path)
         self.db_path = db_path
@@ -49,12 +41,11 @@ class AuthService:
         self.users = UserRepository(db_path=db_path)
         self.sessions = SessionRepository(db_path=db_path)
 
-    # create a default administrator account if configured or if no admin exists yet
     def ensure_default_admin(self):
-        existing_users = self.users.list_users()
-        for u in existing_users:
-            if u["role"] == "admin":
-                return u
+        """Create an initial admin account if none exists yet."""
+        for user in self.users.list_users():
+            if user["role"] == "admin":
+                return user
 
         admin_email = os.environ.get("ADMIN_EMAIL", "admin@jobpulse.local").strip().lower()
         admin_password = os.environ.get("ADMIN_PASSWORD", "Admin123!")
@@ -72,7 +63,6 @@ class AuthService:
             email_alerts_enabled=True,
         )
 
-    # register a new user account after validating all fields
     def register_user(
         self,
         email,
@@ -103,7 +93,6 @@ class AuthService:
             email_alerts_enabled=email_alerts_enabled,
         )
 
-    # authenticate credentials and issue a signed session cookie token
     def login_user(self, email, password):
         clean_email = str(email or "").strip().lower()
         user_model = self.users.get_model_by_email(clean_email)
@@ -128,21 +117,18 @@ class AuthService:
             "expires_at": expires_str,
         }
 
-    # resolve the logged-in user dictionary from a signed session cookie value
     def get_user_from_cookie(self, cookie_value):
         raw_token = unsign_cookie_value(cookie_value)
         if raw_token is None:
             return None
         return self.sessions.get_user_by_token(raw_token)
 
-    # destroy an active login session given the signed cookie value
     def logout_cookie(self, cookie_value):
         raw_token = unsign_cookie_value(cookie_value)
         if raw_token is None:
             return False
         return self.sessions.delete_session(raw_token)
 
-    # update account profile details (full name, email, and email alert toggle)
     def update_account(self, user_id, full_name, email, email_alerts_enabled=True):
         current = self.users.get_by_id(user_id)
         if current is None:
@@ -164,7 +150,6 @@ class AuthService:
             email_alerts_enabled=bool(email_alerts_enabled),
         )
 
-    # verify the user's current password and store a new hashed password
     def change_password(self, user_id, current_password, new_password, confirm_password=None):
         user_model = self.users.get_model_by_id(user_id)
         if user_model is None:

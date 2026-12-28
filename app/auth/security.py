@@ -1,23 +1,18 @@
-# import hashlib, hmac, os, and secrets from the Python standard library
 import hashlib
 import hmac
 import os
 import secrets
 
-
-# number of PBKDF2-HMAC-SHA256 iterations for secure password storage
 PBKDF2_ITERATIONS = 200_000
-# name of the HTTP-only cookie storing the signed user session token
 SESSION_COOKIE_NAME = "jobpulse_session"
 
 
-# read the session signing secret key from environment variables
 def get_secret_key():
     return os.environ.get("SECRET_KEY", "jobpulse-local-dev-secret-key")
 
 
-# hash a plaintext password with a random 16-byte salt using PBKDF2-HMAC-SHA256
 def hash_password(plain_password):
+    """Hash a password with a random salt using PBKDF2-HMAC-SHA256."""
     password_bytes = str(plain_password).encode("utf-8")
     salt = secrets.token_hex(16)
     derived = hashlib.pbkdf2_hmac(
@@ -29,8 +24,8 @@ def hash_password(plain_password):
     return f"pbkdf2_sha256${PBKDF2_ITERATIONS}${salt}${derived.hex()}"
 
 
-# verify a plaintext password against a stored PBKDF2 hash in constant time
 def verify_password(plain_password, stored_hash):
+    """Verify a password against a stored PBKDF2 hash in constant time."""
     if not stored_hash or "$" not in str(stored_hash):
         return False
     parts = str(stored_hash).split("$")
@@ -51,20 +46,19 @@ def verify_password(plain_password, stored_hash):
     return hmac.compare_digest(derived.hex(), expected_hex)
 
 
-# generate a cryptographically random URL-safe session token
 def generate_session_token():
     return secrets.token_urlsafe(32)
 
 
-# attach an HMAC-SHA256 signature to a raw session token before placing it in a cookie
 def sign_cookie_value(raw_token, secret_key=None):
+    """Sign a session token with HMAC-SHA256 before storing it in a cookie."""
     key = (secret_key or get_secret_key()).encode("utf-8")
     sig = hmac.new(key, raw_token.encode("utf-8"), hashlib.sha256).hexdigest()
     return f"{raw_token}.{sig}"
 
 
-# verify a signed cookie value and return the raw session token (or None if tampered)
 def unsign_cookie_value(cookie_value, secret_key=None):
+    """Verify a signed cookie and return the raw session token, or None if invalid."""
     if not cookie_value or "." not in str(cookie_value):
         return None
     raw_token, provided_sig = str(cookie_value).rsplit(".", 1)

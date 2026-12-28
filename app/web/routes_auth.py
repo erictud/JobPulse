@@ -1,7 +1,5 @@
-# import FastAPI router and form parameter helpers
 from fastapi import APIRouter, Form, Request
 
-# import session cookie constant and web dependencies
 from app.auth.security import SESSION_COOKIE_NAME
 from app.web.dependencies import (
     get_optional_user,
@@ -10,21 +8,16 @@ from app.web.dependencies import (
     render_page,
 )
 
-
-# router handling registration, login, logout, and account management
 router = APIRouter(tags=["auth"])
 
 
-# GET /login: display login form
 @router.get("/login")
 def login_page(request: Request):
-    user = get_optional_user(request)
-    if user is not None:
+    if get_optional_user(request) is not None:
         return redirect_with_message("/", msg="You are already signed in.")
     return render_page(request, "login.html", {"active_nav": "login"})
 
 
-# POST /login: authenticate credentials and set HTTP-only session cookie
 @router.post("/login")
 def login_submit(
     request: Request,
@@ -57,16 +50,13 @@ def login_submit(
     return response
 
 
-# GET /register: display new user registration form
 @router.get("/register")
 def register_page(request: Request):
-    user = get_optional_user(request)
-    if user is not None:
+    if get_optional_user(request) is not None:
         return redirect_with_message("/", msg="You already have an active session.")
     return render_page(request, "register.html", {"active_nav": "register"})
 
 
-# POST /register: create user account and automatically sign in
 @router.post("/register")
 def register_submit(
     request: Request,
@@ -112,7 +102,6 @@ def register_submit(
     return response
 
 
-# POST /logout: delete server session and clear session cookie
 @router.post("/logout")
 def logout_submit(request: Request):
     services = get_services(request)
@@ -124,7 +113,6 @@ def logout_submit(request: Request):
     return response
 
 
-# GET /account: display user profile, password settings, and saved alert filters
 @router.get("/account")
 def account_page(request: Request):
     user = get_optional_user(request)
@@ -145,7 +133,6 @@ def account_page(request: Request):
     )
 
 
-# POST /account/profile: update user's full name, email, and email alert toggle
 @router.post("/account/profile")
 def account_update_profile(
     request: Request,
@@ -171,7 +158,6 @@ def account_update_profile(
         return redirect_with_message("/account", err=str(exc))
 
 
-# POST /account/password: change the logged-in user's password
 @router.post("/account/password")
 def account_change_password(
     request: Request,

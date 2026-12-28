@@ -1,7 +1,5 @@
-# import FastAPI router, form, and query parameter utilities
 from fastapi import APIRouter, Form, Query, Request
 
-# import query processor from Section 3.2 and web dependencies
 from app.services.query_processor import run_search_query
 from app.web.dependencies import (
     get_optional_user,
@@ -10,12 +8,9 @@ from app.web.dependencies import (
     render_page,
 )
 
-
-# router handling the Job Dashboard, Market Statistics page, bookmarks, and alert filters
 router = APIRouter(tags=["jobs"])
 
 
-# GET / and GET /jobs: render the main Job Dashboard with search, stats preview, and filters
 @router.get("/")
 @router.get("/jobs")
 def job_dashboard(
@@ -71,7 +66,6 @@ def job_dashboard(
     )
 
 
-# GET /statistics: display detailed IT job market statistics charts and rankings
 @router.get("/statistics")
 def statistics_page(request: Request):
     services = get_services(request)
@@ -87,7 +81,6 @@ def statistics_page(request: Request):
     )
 
 
-# POST /jobs/{job_id}/save: bookmark a job for the logged-in user
 @router.post("/jobs/{job_id}/save")
 def save_job_action(request: Request, job_id: int, next_url: str = Form("/")):
     user = get_optional_user(request)
@@ -102,7 +95,6 @@ def save_job_action(request: Request, job_id: int, next_url: str = Form("/")):
         return redirect_with_message(next_url or "/", err=str(exc))
 
 
-# POST /jobs/{job_id}/unsave: remove a job from the logged-in user's bookmarks
 @router.post("/jobs/{job_id}/unsave")
 def unsave_job_action(request: Request, job_id: int, next_url: str = Form("/")):
     user = get_optional_user(request)
@@ -114,7 +106,6 @@ def unsave_job_action(request: Request, job_id: int, next_url: str = Form("/")):
     return redirect_with_message(next_url or "/", msg="Bookmark removed.")
 
 
-# POST /filters/create: create a validated, deduplicated email alert filter for the user
 @router.post("/filters/create")
 def create_alert_filter(
     request: Request,
@@ -140,7 +131,6 @@ def create_alert_filter(
         return redirect_with_message(next_url or "/", err=str(exc))
 
 
-# POST /filters/{filter_id}/update: modify an existing saved alert filter owned by the user
 @router.post("/filters/{filter_id}/update")
 def update_alert_filter(
     request: Request,
@@ -171,7 +161,6 @@ def update_alert_filter(
         return redirect_with_message(next_url or "/account", err=str(exc))
 
 
-# POST /filters/{filter_id}/delete: delete a saved alert filter owned by the user
 @router.post("/filters/{filter_id}/delete")
 def delete_alert_filter(
     request: Request,

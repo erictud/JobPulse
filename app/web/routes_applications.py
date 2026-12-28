@@ -1,7 +1,5 @@
-# import FastAPI router, form, and query parameter utilities
 from fastapi import APIRouter, Form, Query, Request
 
-# import lifecycle transition rules and valid statuses from Section 3.2
 from app.services.application_lifecycle import ALLOWED_TRANSITIONS
 from app.services.tracker_service import VALID_STATUSES
 from app.web.dependencies import (
@@ -11,17 +9,11 @@ from app.web.dependencies import (
     render_page,
 )
 
-
-# router handling the My Applications tracker CRUD and lifecycle workflows
 router = APIRouter(tags=["applications"])
 
 
-# GET /applications: render tracked job applications, status pipeline summary, and saved jobs
 @router.get("/applications")
-def applications_page(
-    request: Request,
-    status: str = Query(""),
-):
+def applications_page(request: Request, status: str = Query("")):
     user = get_optional_user(request)
     if user is None:
         return redirect_with_message("/login", err="Please sign in to view your tracked applications.")
@@ -32,11 +24,10 @@ def applications_page(
     summary = services.lifecycle.get_application_summary(user["email"])
     saved_jobs = services.tracker.get_saved_jobs(user["email"])
 
-    tracked_job_ids = set()
-    for app_rec in services.tracker.get_applications(user["email"]):
-        tracked_job_ids.add(app_rec["job_id"])
+    tracked_job_ids = {
+        app_rec["job_id"] for app_rec in services.tracker.get_applications(user["email"])
+    }
 
-    # enrich each application with its allowed lifecycle transitions and status history
     for app_rec in applications:
         current_st = app_rec["status"]
         app_rec["allowed_next"] = [current_st] + ALLOWED_TRANSITIONS.get(current_st, [])
@@ -57,7 +48,6 @@ def applications_page(
     )
 
 
-# POST /applications/track: bookmark and start tracking a job as Saved or Applied
 @router.post("/applications/track")
 def track_job_action(
     request: Request,
@@ -83,7 +73,6 @@ def track_job_action(
         return redirect_with_message(next_url or "/applications", err=str(exc))
 
 
-# POST /applications/{application_id}/update: advance status and/or update personal notes
 @router.post("/applications/{application_id}/update")
 def update_application_action(
     request: Request,
@@ -111,7 +100,6 @@ def update_application_action(
         return redirect_with_message("/applications", err=str(exc))
 
 
-# POST /applications/{application_id}/delete: remove an application record
 @router.post("/applications/{application_id}/delete")
 def delete_application_action(request: Request, application_id: int):
     user = get_optional_user(request)

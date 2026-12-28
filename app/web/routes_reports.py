@@ -1,12 +1,8 @@
-# import FastAPI router, query helpers, and FileResponse for downloadable PDF/DOCX exports
 from fastapi import APIRouter, Query, Request
 from fastapi.responses import FileResponse
 
-# import web dependencies
 from app.web.dependencies import get_optional_user, get_services, redirect_with_message
 
-
-# MIME media types for downloadable PDF and DOCX reports
 MEDIA_TYPES = {
     "pdf": "application/pdf",
     "docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -15,7 +11,6 @@ MEDIA_TYPES = {
 router = APIRouter(prefix="/reports", tags=["reports"])
 
 
-# GET /reports/jobs: generate and download a PDF or DOCX report of filtered job listings
 @router.get("/jobs")
 def download_jobs_report(
     request: Request,
@@ -46,7 +41,6 @@ def download_jobs_report(
     )
 
 
-# GET /reports/applications: generate and download a PDF or DOCX summary of personal applications
 @router.get("/applications")
 def download_applications_report(
     request: Request,

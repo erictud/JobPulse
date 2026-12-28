@@ -1,17 +1,15 @@
-# import datetime to generate consistent readable timestamps
 from datetime import datetime
-# import SQLAlchemy column types and constraints
+
 from sqlalchemy import Boolean, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
-# helper function that returns the current timestamp string
 def now_timestamp():
     return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
 
-# helper function to split comma-separated skills into a clean list
 def split_skills(raw_skills):
+    """Split a comma-separated skills string into a list of non-empty names."""
     if isinstance(raw_skills, list):
         return raw_skills
     items = []
@@ -23,12 +21,10 @@ def split_skills(raw_skills):
     return items
 
 
-# base declarative class for all JobPulse ORM models
 class Base(DeclarativeBase):
     pass
 
 
-# ORM model for registered application users and administrators
 class User(Base):
     __tablename__ = "users"
 
@@ -42,7 +38,6 @@ class User(Base):
     created_at: Mapped[str] = mapped_column(String(30), nullable=False, default=now_timestamp)
     updated_at: Mapped[str] = mapped_column(String(30), nullable=False, default=now_timestamp)
 
-    # convert the ORM user into a safe dictionary without password_hash
     def to_dict(self):
         return {
             "id": self.id,
@@ -56,7 +51,6 @@ class User(Base):
         }
 
 
-# ORM model for active web login sessions stored in SQLite
 class UserSession(Base):
     __tablename__ = "user_sessions"
 
@@ -71,7 +65,6 @@ class UserSession(Base):
     expires_at: Mapped[str] = mapped_column(String(30), nullable=False)
 
 
-# ORM model for configurable job scraping sources managed in the Admin Panel
 class ScrapingSource(Base):
     __tablename__ = "scraping_sources"
 
@@ -84,7 +77,6 @@ class ScrapingSource(Base):
     last_jobs_found: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     total_runs: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
 
-    # convert source record to a plain dictionary for templates and services
     def to_dict(self):
         return {
             "id": self.id,
@@ -98,7 +90,6 @@ class ScrapingSource(Base):
         }
 
 
-# ORM model mapped to the shared jobs table populated by AggregationService
 class Job(Base):
     __tablename__ = "jobs"
 
@@ -112,7 +103,6 @@ class Job(Base):
     source: Mapped[str] = mapped_column(Text, nullable=False)
     scraped_at: Mapped[str] = mapped_column(Text, nullable=False, default=now_timestamp)
 
-    # convert job row into dictionary matching SearchService and AggregationService
     def to_dict(self):
         return {
             "id": self.id,
@@ -127,7 +117,6 @@ class Job(Base):
         }
 
 
-# ORM model mapped to the shared saved_filters table
 class SavedFilter(Base):
     __tablename__ = "saved_filters"
 
@@ -147,7 +136,6 @@ class SavedFilter(Base):
         }
 
 
-# ORM model mapped to the shared saved_jobs table
 class SavedJob(Base):
     __tablename__ = "saved_jobs"
     __table_args__ = (UniqueConstraint("user_email", "job_id", name="uq_saved_jobs_user_job"),)
@@ -166,7 +154,6 @@ class SavedJob(Base):
         }
 
 
-# ORM model mapped to the shared applications table
 class Application(Base):
     __tablename__ = "applications"
     __table_args__ = (UniqueConstraint("user_email", "job_id", name="uq_applications_user_job"),)
@@ -191,7 +178,6 @@ class Application(Base):
         }
 
 
-# ORM model mapped to the shared application_history table
 class ApplicationHistory(Base):
     __tablename__ = "application_history"
 

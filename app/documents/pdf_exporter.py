@@ -1,9 +1,7 @@
-# import datetime, os, and xml.sax.saxutils.escape for safe ReportLab Paragraph markup
 from datetime import datetime
 import os
 from xml.sax.saxutils import escape
 
-# import ReportLab Platypus layout components for clean multi-page PDF documents
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4, landscape
 from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
@@ -11,74 +9,66 @@ from reportlab.lib.units import cm
 from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 
-# ensure the parent directory of an output file exists
 def _ensure_parent_dir(output_path):
     folder = os.path.dirname(os.path.abspath(output_path))
     if folder != "":
         os.makedirs(folder, exist_ok=True)
 
 
-# build custom ReportLab paragraph styles used across JobPulse PDF exports
 def _build_pdf_styles():
     base = getSampleStyleSheet()
-    title_style = ParagraphStyle(
-        "JobPulseTitle",
-        parent=base["Title"],
-        fontSize=18,
-        leading=22,
-        alignment=0,
-        textColor=colors.HexColor("#1e293b"),
-        spaceAfter=6,
-    )
-    subtitle_style = ParagraphStyle(
-        "JobPulseSubtitle",
-        parent=base["Normal"],
-        fontSize=9.5,
-        leading=13,
-        textColor=colors.HexColor("#475569"),
-        spaceAfter=14,
-    )
-    heading_style = ParagraphStyle(
-        "JobPulseHeading",
-        parent=base["Heading2"],
-        fontSize=12.5,
-        leading=16,
-        textColor=colors.HexColor("#0f172a"),
-        spaceBefore=10,
-        spaceAfter=6,
-    )
-    cell_style = ParagraphStyle(
-        "JobPulseCell",
-        parent=base["Normal"],
-        fontSize=8.5,
-        leading=11,
-        textColor=colors.HexColor("#1e293b"),
-    )
-    header_cell_style = ParagraphStyle(
-        "JobPulseHeaderCell",
-        parent=base["Normal"],
-        fontSize=8.5,
-        leading=11,
-        textColor=colors.white,
-    )
     return {
-        "title": title_style,
-        "subtitle": subtitle_style,
-        "heading": heading_style,
-        "cell": cell_style,
-        "header_cell": header_cell_style,
+        "title": ParagraphStyle(
+            "JobPulseTitle",
+            parent=base["Title"],
+            fontSize=18,
+            leading=22,
+            alignment=0,
+            textColor=colors.HexColor("#1e293b"),
+            spaceAfter=6,
+        ),
+        "subtitle": ParagraphStyle(
+            "JobPulseSubtitle",
+            parent=base["Normal"],
+            fontSize=9.5,
+            leading=13,
+            textColor=colors.HexColor("#475569"),
+            spaceAfter=14,
+        ),
+        "heading": ParagraphStyle(
+            "JobPulseHeading",
+            parent=base["Heading2"],
+            fontSize=12.5,
+            leading=16,
+            textColor=colors.HexColor("#0f172a"),
+            spaceBefore=10,
+            spaceAfter=6,
+        ),
+        "cell": ParagraphStyle(
+            "JobPulseCell",
+            parent=base["Normal"],
+            fontSize=8.5,
+            leading=11,
+            textColor=colors.HexColor("#1e293b"),
+        ),
+        "header_cell": ParagraphStyle(
+            "JobPulseHeaderCell",
+            parent=base["Normal"],
+            fontSize=8.5,
+            leading=11,
+            textColor=colors.white,
+        ),
     }
 
 
-# format a skills list or string nicely for report cells
 def _format_skills(skills):
     if isinstance(skills, list):
         return ", ".join(str(s) for s in skills if str(s).strip() != "")
     return str(skills or "")
 
 
-# generate a downloadable PDF summary report of filtered job listings and market statistics
 def export_jobs_to_pdf(jobs, stats, output_path, filters_used=None):
+    """Write a PDF report containing market statistics and filtered job listings."""
     _ensure_parent_dir(output_path)
     styles = _build_pdf_styles()
     doc = SimpleDocTemplate(
@@ -93,7 +83,7 @@ def export_jobs_to_pdf(jobs, stats, output_path, filters_used=None):
 
     elements = []
     generated_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    elements.append(Paragraph("JobPulse — IT Job Listings &amp; Market Summary", styles["title"]))
+    elements.append(Paragraph("JobPulse - IT Job Listings &amp; Market Summary", styles["title"]))
 
     filter_parts = []
     if filters_used:
@@ -113,7 +103,6 @@ def export_jobs_to_pdf(jobs, stats, output_path, filters_used=None):
         )
     )
 
-    # Section 1: Market Overview Table
     elements.append(Paragraph("1. Market Statistics Overview", styles["heading"]))
     top_skills_str = ", ".join(f"{name} ({cnt})" for name, cnt in stats.get("top_skills", [])[:8]) or "None detected"
     work_modes_str = ", ".join(f"{mode}: {cnt}" for mode, cnt in stats.get("work_modes", {}).items()) or "N/A"
@@ -157,7 +146,6 @@ def export_jobs_to_pdf(jobs, stats, output_path, filters_used=None):
     elements.append(summary_table)
     elements.append(Spacer(1, 0.5 * cm))
 
-    # Section 2: Job Listings Table
     elements.append(Paragraph("2. Job Listings", styles["heading"]))
     if len(jobs) == 0:
         elements.append(Paragraph("No job listings matched the selected criteria.", styles["cell"]))
@@ -210,8 +198,8 @@ def export_jobs_to_pdf(jobs, stats, output_path, filters_used=None):
     return os.path.abspath(output_path)
 
 
-# generate a downloadable PDF summary report of a user's personal job applications
 def export_applications_to_pdf(user_email, applications, summary, output_path, user_name=""):
+    """Write a PDF report summarizing a user's tracked job applications."""
     _ensure_parent_dir(output_path)
     styles = _build_pdf_styles()
     doc = SimpleDocTemplate(
@@ -228,7 +216,7 @@ def export_applications_to_pdf(user_email, applications, summary, output_path, u
     generated_at = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     owner_label = f"{escape(user_name)} ({escape(user_email)})" if user_name else escape(user_email)
 
-    elements.append(Paragraph("JobPulse — Personal Application Tracker Report", styles["title"]))
+    elements.append(Paragraph("JobPulse - Personal Application Tracker Report", styles["title"]))
     elements.append(
         Paragraph(
             f"Candidate: {owner_label} &nbsp;&bull;&nbsp; Generated at: {generated_at} &nbsp;&bull;&nbsp; Tracked Records: {len(applications)}",
@@ -236,7 +224,6 @@ def export_applications_to_pdf(user_email, applications, summary, output_path, u
         )
     )
 
-    # Section 1: Application Status Pipeline Summary
     elements.append(Paragraph("1. Application Status Breakdown", styles["heading"]))
     status_headers = ["Total", "Saved", "Applied", "Interview", "Offer", "Rejected"]
     summary_rows = [
@@ -265,7 +252,6 @@ def export_applications_to_pdf(user_email, applications, summary, output_path, u
     elements.append(pipeline_table)
     elements.append(Spacer(1, 0.5 * cm))
 
-    # Section 2: Detailed Application Records
     elements.append(Paragraph("2. Tracked Job Applications", styles["heading"]))
     if len(applications) == 0:
         elements.append(Paragraph("No tracked applications found for this account.", styles["cell"]))

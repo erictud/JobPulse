@@ -1,4 +1,3 @@
-# import database repositories for scraping sources, users, jobs, and activity counts
 from app.database.repositories import (
     ActivityRepository,
     JobRepository,
@@ -6,16 +5,15 @@ from app.database.repositories import (
     SourceRepository,
     UserRepository,
 )
-# import individual scraper factory from the scraping registry
 from app.scraping.registry import get_scraper
-# import aggregation, email alert, and statistics services from Section 3.1
 from app.services.aggregation_service import AggregationService
 from app.services.email_service import EmailAlertService
 from app.services.statistics_service import StatisticsService
 
 
-# administrative service controlling scraping sources, pipeline runs, and user accounts
 class AdminService:
+    """Admin controls for scraping sources, manual scrape runs, and user accounts."""
+
     def __init__(self, db_path=None):
         self.db_path = db_path
         self.sources = SourceRepository(db_path=db_path)
@@ -26,11 +24,10 @@ class AdminService:
         self.aggregator = AggregationService(db_path=db_path)
         self.stats_service = StatisticsService()
         self.email_service = EmailAlertService()
-        # make sure default scraping sources exist in SQLite
         self.sources.seed_default_sources()
 
-    # list all configured scraping sources enriched with stored job counts per source
     def list_sources_with_stats(self):
+        """Return configured sources along with the stored job count for each."""
         source_rows = self.sources.list_sources()
         all_jobs = self.jobs.list_all()
         counts_by_source = self.stats_service.get_source_counts(all_jobs)
@@ -38,7 +35,6 @@ class AdminService:
             src["stored_jobs_count"] = counts_by_source.get(src["name"], 0)
         return source_rows
 
-    # enable or disable a scraping source by id (or toggle when enabled is None)
     def set_source_enabled(self, source_id, enabled=None):
         existing = self.sources.get_by_id(source_id)
         if existing is None:
@@ -46,8 +42,8 @@ class AdminService:
         target_state = (not existing["is_enabled"]) if enabled is None else bool(enabled)
         return self.sources.set_enabled(source_id, target_state)
 
-    # trigger scraping for one specific source or for all enabled sources
     def trigger_scraping(self, source_name=None, send_alerts=True, dry_run_emails=True):
+        """Run one source or all enabled sources, save new jobs, and process alerts."""
         self.sources.seed_default_sources()
         if source_name is not None and str(source_name).strip() != "":
             src_cfg = self.sources.get_by_name(source_name)
@@ -99,7 +95,6 @@ class AdminService:
             "alerts_sent": alerts_sent,
         }
 
-    # return high-level metrics for the Admin Panel dashboard cards
     def get_system_overview(self):
         sources = self.list_sources_with_stats()
         enabled_count = sum(1 for s in sources if s["is_enabled"])
@@ -112,11 +107,9 @@ class AdminService:
             "total_applications": self.activity.count_applications(),
         }
 
-    # list all registered user accounts for admin review
     def list_users(self):
         return self.users.list_users()
 
-    # change a user's role while protecting the currently logged-in admin from self-demotion
     def update_user_role(self, acting_admin_id, target_user_id, new_role):
         if int(acting_admin_id) == int(target_user_id) and new_role != "admin":
             raise ValueError("You cannot remove administrator privileges from your own account.")
@@ -125,7 +118,6 @@ class AdminService:
             raise ValueError("Target user not found.")
         return updated
 
-    # toggle or set a user's active flag and revoke sessions when deactivating
     def toggle_user_active(self, acting_admin_id, target_user_id, is_active=None):
         if int(acting_admin_id) == int(target_user_id):
             raise ValueError("You cannot deactivate your own administrator account.")
